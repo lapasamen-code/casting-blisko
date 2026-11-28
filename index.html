@@ -133,9 +133,11 @@ async function loadApps(){let q=sb.from('applications').select(APPSEL).order('cr
 async function loadMsgs(id){const{data,error}=await sb.from('messages').select('*').eq('application_id',id).order('created_at');if(error)throw error;return data||[]}
 
 /* ---------- nawigacja ---------- */
-async function enter(){await loadMe();
+async function enter(){try{
+ await Promise.race([loadMe(),new Promise((_,j)=>setTimeout(()=>j(new Error('Przekroczono czas. Sprawdź internet.')),15000))]);
  if(!S.user||!S.me){S.stack=[];S.screen='role';return draw()}
  S.stack=[];S.tab=role()==='ag'?'mine':'home';S.screen='home';await tabData();draw()}
+ catch(e){S.err=errTxt(e);S.screen='err';draw()}}
 async function tabData(){try{if(['home','mine','admin'].includes(S.tab))await loadOffers();if(['apps','chats'].includes(S.tab))await loadApps()}catch(e){toast(errTxt(e))}}
 async function setTab(t){S.tab=t;S.stack=[];S.screen='home';draw();await tabData();if(S.screen==='home'&&S.tab===t)draw()}
 function go(sc,p){S.stack.push({screen:S.screen,p:S.p});S.screen=sc;S.p=p;draw()}
@@ -151,6 +153,7 @@ const candLine=p=>[p.age?p.age+' lat':'',p.height?p.height+' cm':'',p.city].filt
 /* ---------- rysowanie ---------- */
 function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  if(sc==='boot'){hdr('Casting Blisko');h='<div class="empty">Ładuję…</div>'}
+ else if(sc==='err'){hdr('Casting Blisko');h=`<div class="card"><b>Coś poszło nie tak</b><p style="word-break:break-word">${esc(S.err)}</p><button class="btn" data-act="retry">Spróbuj ponownie</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button></div>`}
  else if(sc==='nocfg'){hdr('Casting Blisko');h='<div class="card"><b>Jeszcze jedno połączenie</b><p>Aplikacja nie ma jeszcze adresu bazy danych. Wklej SUPABASE_URL i SUPABASE_ANON_KEY do pliku <b>config.js</b>.</p></div>'}
  else if(sc==='role'){hdr('Wybierz profil');h=`<p class="hint">Kim jesteś? Raz wybrany profil zostaje przy koncie.</p>
  <button class="card role ${S.pick==='stat'?'on':''}" data-pick="stat">${ic('user')}Jestem Statystą / Epizodystą</button>
@@ -241,6 +244,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
    if(!r.data.session){toast('Sprawdź e-mail i kliknij link, potem się zaloguj');S.mode='login';return draw()}}
   else{const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error}
   await enter()});
+ if(a==='retry'){S.screen='boot';draw();return run(enter)}
  if(a==='logout')return run(async()=>{await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw()});
  if(a==='add'){S.ty='st';return go('add')}
  if(a==='saveoffer')return run(async()=>{const v=id=>$(id).value.trim();if(!v('#at')||!v('#ac')||!v('#ax'))return toast('Uzupełnij tytuł, miasto i opis');if(!v('#ad'))return toast('Wybierz datę');
