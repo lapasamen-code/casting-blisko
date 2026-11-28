@@ -158,6 +158,7 @@ async function loadMsgs(id){const{data,error}=await sb.from('messages').select('
 
 /* ---------- nawigacja ---------- */
 async function enter(){try{
+ if(S.recovery){S.screen='newpw';return draw()}
  await Promise.race([loadMe(),new Promise((_,j)=>setTimeout(()=>j(new Error('Przekroczono czas. Sprawdź internet.')),15000))]);
  if(!S.user||!S.me){S.stack=[];S.screen='role';return draw()}
  S.stack=[];S.tab=role()==='ag'?'mine':'home';S.screen='home';await tabData();draw();syncPush()}
@@ -182,6 +183,8 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  if(sc==='boot'){hdr('Casting Blisko');h='<div class="empty">Ładuję…</div>'}
  else if(sc==='legal'){hdr(S.p==='reg'?'Regulamin':'Polityka prywatności',true);h=`<div class="card legal">${LEGAL[S.p]}</div>`}
  else if(sc==='err'){hdr('Casting Blisko');h=`<div class="card"><b>Coś poszło nie tak</b><p style="word-break:break-word">${esc(S.err)}</p><button class="btn" data-act="retry">Spróbuj ponownie</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button></div>`}
+ else if(sc==='reset'){hdr('Nowe hasło',true);h=`<div class="card"><p class="hint" style="margin:0 0 6px">Wpisz e-mail konta. Wyślemy link do ustawienia nowego hasła.</p><label>E-mail</label><input id="em" type="email" autocomplete="email">${window.TURNSTILE_SITEKEY?'<div id="cf" style="margin:14px 0"></div>':''}<button class="btn" data-act="doreset" style="margin-top:16px">Wyślij link</button></div>`}
+ else if(sc==='newpw'){hdr('Ustaw nowe hasło');h=`<div class="card"><label>Nowe hasło</label><input id="np" type="password" autocomplete="new-password" placeholder="min. 6 znaków"><button class="btn" data-act="savepw" style="margin-top:16px">Zapisz hasło</button></div>`}
  else if(sc==='nocfg'){hdr('Casting Blisko');h='<div class="card"><b>Jeszcze jedno połączenie</b><p>Aplikacja nie ma jeszcze adresu bazy danych. Wklej SUPABASE_URL i SUPABASE_ANON_KEY do pliku <b>config.js</b>.</p></div>'}
  else if(sc==='role'){hdr('Wybierz profil');h=`<p class="hint">Kim jesteś? Raz wybrany profil zostaje przy koncie.</p>
  <button class="card role ${S.pick==='stat'?'on':''}" data-pick="stat">${ic('user')}Jestem Statystą / Epizodystą</button>
@@ -191,8 +194,8 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>`}
  else if(sc==='auth'){const reg=S.mode==='register';hdr(reg?'Rejestracja':'Logowanie',true);
  h=`<div class="card">${reg?`<label>${S.pick==='ag'?'Nazwa agencji / produkcji':'Imię i nazwisko'}</label><input id="nm" autocomplete="name">`:''}<label>E-mail</label><input id="em" type="email" autocomplete="email" placeholder="ty@poczta.pl"><label>Hasło</label><input id="pw" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="min. 6 znaków">
- ${reg?`<label class="chk"><input type="checkbox" id="ok"><span>Mam ukończone 18 lat i akceptuję <button class="link" data-legal="reg" type="button">Regulamin</button> oraz <button class="link" data-legal="priv" type="button">Politykę prywatności</button>.</span></label>`:''}<button class="btn" data-act="doauth" style="margin-top:18px">${reg?'Załóż konto':'Zaloguj się'}</button></div>
- <div style="text-align:center"><button class="link" data-act="swmode">${reg?'Masz już konto? Zaloguj się':'Nie masz konta? Zarejestruj się'}</button></div>`}
+ ${reg?`<label class="chk"><input type="checkbox" id="ok"><span>Mam ukończone 18 lat i akceptuję <button class="link" data-legal="reg" type="button">Regulamin</button> oraz <button class="link" data-legal="priv" type="button">Politykę prywatności</button>.</span></label>`:''}${window.TURNSTILE_SITEKEY?'<div id="cf" style="margin:14px 0"></div>':''}<button class="btn" data-act="doauth" style="margin-top:18px">${reg?'Załóż konto':'Zaloguj się'}</button></div>
+ <div style="text-align:center"><button class="link" data-act="swmode">${reg?'Masz już konto? Zaloguj się':'Nie masz konta? Zarejestruj się'}</button>${!reg&&window.RESET_ENABLED?'<br><button class="link" data-act="toreset" style="color:#8A93AD">Zapomniałem hasła</button>':''}</div>`}
  else if(sc==='home'){bar=true;
   if(S.tab==='home'){hdr('Oferty');
    h=`<div class="row" style="margin:0 0 12px"><input id="sq" placeholder="Miasto, np. Kraków" value="${esc(S.q||'')}" autocomplete="off" style="flex:1.4"><input id="sd" type="date" value="${esc(S.d||'')}" aria-label="Od daty" style="flex:1"></div>
@@ -203,7 +206,7 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
   else if(S.tab==='chats'){hdr('Czaty');h=S.apps.map(a=>{const nm=role()==='ag'?a.profiles&&a.profiles.name:a.offers&&a.offers.agency;return`<div class="card row" data-chat="${a.id}" style="cursor:pointer">${role()==='ag'?avaHTML(a.profiles):`<div class="ava">${esc((nm||'?')[0])}</div>`}<div style="min-width:0"><b>${esc(nm)}</b><div class="hint" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.last&&S.last[a.id]||'Napisz pierwszą wiadomość')}</div></div></div>`}).join('')||'<div class="empty">Tu pojawią się Twoje rozmowy.<br>Zgłoś się do oferty, aby zacząć.</div>'}
   else if(S.tab==='profile'){hdr('Mój profil');const m=S.me,st=role()==='stat';
    h=`<div class="card"><label>${st?'Imię i nazwisko':'Nazwa agencji / produkcji'}</label><input id="pn" value="${esc(m.name)}">${st?`<div class="row"><div style="flex:1"><label>Wiek</label><input id="pa" inputmode="numeric" value="${esc(m.age)}"></div><div style="flex:1"><label>Wzrost (cm)</label><input id="ph" inputmode="numeric" value="${esc(m.height)}"></div></div>`:''}<label>Miasto</label><input id="pc" value="${esc(m.city)}"></div>
-   ${st?`<div class="card"><b>Zdjęcia (1–2)</b><p class="hint">Zmniejszę je same do max 150 KB.</p><div class="photos">${[1,2].map(i=>`<label class="photo" style="margin:0">${m['photo'+i]?`<img src="${esc(m['photo'+i])}" alt="">`:'+ dodaj'}<input type="file" accept="image/*" data-ph="${i}" hidden></label>`).join('')}</div></div>`:''}
+   ${st?`<div class="card"><b>Zdjęcia (1–2)</b><p class="hint">Zmniejszę je same (ok. 80 KB każde).</p><div class="photos">${[1,2].map(i=>`<label class="photo" style="margin:0">${m['photo'+i]?`<img src="${esc(m['photo'+i])}" alt="">`:'+ dodaj'}<input type="file" accept="image/*" data-ph="${i}" hidden></label>`).join('')}</div></div>`:''}
    ${S.push==='off'?`<div class="card"><b>Powiadomienia</b><p class="hint">Telefon da znać, gdy ktoś się zgłosi albo napisze.</p><button class="btn" data-act="pushon">Włącz powiadomienia</button></div>`:S.push==='on'?`<div class="card row" style="justify-content:space-between"><span><b>Powiadomienia włączone</b></span><button class="btn sm ghost" data-act="pushoff" style="padding:10px 14px">Wyłącz</button></div>`:S.push==='denied'?`<p class="hint">Powiadomienia są zablokowane w ustawieniach przeglądarki. Odblokuj je w ustawieniach strony (ikona kłódki przy adresie).</p>`:''}
    <button class="btn" data-act="saveprof">Zapisz profil</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button><p class="hint" style="text-align:center">${esc(S.user.email)}</p>
    <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>
@@ -227,6 +230,7 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  else if(sc==='chat'){const a=S.apps.find(x=>x.id===S.p);if(!a){back();return}const nm=role()==='ag'?a.profiles&&a.profiles.name:a.offers&&a.offers.agency;hdr('Czat: '+esc(nm),true);
   h=`<div class="card row" style="padding:12px">${avaHTML(a.profiles)}<div style="min-width:0"><b>${esc(a.profiles&&a.profiles.name)}</b><div class="hint" style="margin:0">${esc(a.profiles?candLine(a.profiles):'')}</div></div></div><div id="ms"></div>`}
  s.innerHTML=h;
+ if(sc==='auth'||sc==='reset')capInit();
  if(sc==='chat'){$('#bot').innerHTML=`<div class="send"><input id="mi" placeholder="Wiadomość…" maxlength="2000"><button class="sq" style="border-radius:50%;background:var(--acc)" data-act="sendmsg" aria-label="Wyślij">${ic('send','#fff')}</button></div>`;startPoll()}
  else if(bar)nav();else $('#bot').innerHTML=''}
 
@@ -243,6 +247,13 @@ async function pushOff(){const reg=await navigator.serviceWorker.ready,sub=await
 async function syncPush(){try{if(await pushState()==='on'){const reg=await navigator.serviceWorker.ready;await saveSub(await reg.pushManager.getSubscription())}}catch(e){}}
 async function dropSub(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(e){}}
 
+/* ---------- zabezpieczenie przed botami (Cloudflare Turnstile, opcjonalne) ---------- */
+let tsP=null,tsId=null;
+function capInit(){if(!window.TURNSTILE_SITEKEY||!$('#cf'))return;S.cap=null;tsId=null;
+ if(!tsP)tsP=new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+ tsP.then(()=>{if($('#cf'))tsId=window.turnstile.render('#cf',{sitekey:window.TURNSTILE_SITEKEY,callback:t=>{S.cap=t},'expired-callback':()=>{S.cap=null}})}).catch(()=>{})}
+function capReset(){S.cap=null;try{if(tsId!==null&&window.turnstile)window.turnstile.reset(tsId)}catch(e){}}
+
 /* ---------- czat ---------- */
 let poll=null;
 function paintMsgs(){const el=$('#ms');if(!el)return;const near=$('#scr').scrollHeight-$('#scr').scrollTop-$('#scr').clientHeight<120;
@@ -256,8 +267,11 @@ async function sendMsg(){const i=$('#mi'),t=i.value.trim();if(!t)return;i.value=
 
 /* ---------- zdjęcia ---------- */
 async function compress(file){const u=URL.createObjectURL(file),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=u});
- const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
- let q=.85,b;do{b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));q-=.1}while(b.size>150*1024&&q>.2);return b}
+ let max=640,b;
+ for(let t=0;t<4;t++){const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  let q=.8;do{b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));q-=.1}while(b.size>80*1024&&q>.3);
+  if(b.size<=80*1024)break;max=Math.round(max*.8)}
+ URL.revokeObjectURL(u);return b}
 async function upPhoto(i,file){const b=await compress(file),path=`${S.user.id}/${i}.jpg`;
  const up=await sb.storage.from('photos').upload(path,b,{upsert:true,contentType:'image/jpeg'});if(up.error)throw up.error;
  const url=sb.storage.from('photos').getPublicUrl(path).data.publicUrl+'?v='+Date.now();
@@ -285,17 +299,21 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
  if(a==='toauth'){if(!S.pick)return toast('Najpierw wybierz profil');S.mode='register';return go('auth')}
  if(a==='tologin'){S.mode='login';return go('auth')}
  if(a==='swmode'){S.mode=S.mode==='login'?'register':'login';return draw()}
- if(a==='doauth')return run(async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!em.includes('@'))return toast('Wpisz poprawny e-mail');if(pw.length<6)return toast('Hasło: min. 6 znaków');
+ if(a==='doauth')return run(async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!em.includes('@'))return toast('Wpisz poprawny e-mail');if(window.TURNSTILE_SITEKEY&&!S.cap)return toast('Potwierdź, że nie jesteś robotem');if(pw.length<6)return toast('Hasło: min. 6 znaków');
   if(S.mode==='register'){const nm=$('#nm').value.trim();if(!$('#ok').checked)return toast('Zaznacz zgodę na regulamin i politykę prywatności');if(!nm)return toast('Wpisz '+(S.pick==='ag'?'nazwę agencji':'imię i nazwisko'));
-   const r=await sb.auth.signUp({email:em,password:pw,options:{data:{role:S.pick,name:nm}}});if(r.error)throw r.error;
+   const r=await sb.auth.signUp({email:em,password:pw,options:{data:{role:S.pick,name:nm},captchaToken:S.cap||undefined}});capReset();if(r.error)throw r.error;
    if(!r.data.session){toast('Sprawdź e-mail i kliknij link, potem się zaloguj');S.mode='login';return draw()}}
-  else{const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error}
+  else{const r=await sb.auth.signInWithPassword({email:em,password:pw,options:{captchaToken:S.cap||undefined}});capReset();if(r.error)throw r.error}
   await enter()});
  if(a==='delacc')return run(async()=>{if(!S.confAcc){S.confAcc=true;draw();return}
   try{await sb.storage.from('photos').remove([S.user.id+'/1.jpg',S.user.id+'/2.jpg'])}catch(e){}
   const r=await sb.rpc('delete_my_account');if(r.error)throw r.error;S.confAcc=false;await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw();toast('Konto zostało usunięte')});
  if(a==='pushon')return run(pushOn);
  if(a==='pushoff')return run(pushOff);
+ if(a==='toreset')return go('reset');
+ if(a==='doreset')return run(async()=>{const em=$('#em').value.trim();if(!em.includes('@'))return toast('Wpisz poprawny e-mail');if(window.TURNSTILE_SITEKEY&&!S.cap)return toast('Potwierdź, że nie jesteś robotem');
+  const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname,captchaToken:S.cap||undefined});capReset();if(r.error)throw r.error;toast('Jeśli takie konto istnieje, wysłaliśmy link na ten e-mail')});
+ if(a==='savepw')return run(async()=>{const p=$('#np').value;if(p.length<6)return toast('Hasło: min. 6 znaków');const r=await sb.auth.updateUser({password:p});if(r.error)throw r.error;S.recovery=false;history.replaceState(null,'',location.pathname);toast('Hasło zmienione');await enter()});
  if(a==='retry'){S.screen='boot';draw();return run(enter)}
  if(a==='logout')return run(async()=>{await dropSub();await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw()});
  if(a==='add'){S.ty='st';return go('add')}
@@ -313,6 +331,6 @@ document.addEventListener('change',e=>{const f=e.target;if(!f.dataset.ph||!f.fil
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 draw();
-if(!OK){S.screen='nocfg';draw()}else{sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.screen!=='role'&&S.screen!=='auth'){S.me=null;S.user=null;S.screen='role';draw()}});run(enter)}
+if(!OK){S.screen='nocfg';draw()}else{sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){S.recovery=true;S.screen='newpw';draw();return}if(ev==='SIGNED_OUT'&&S.screen!=='role'&&S.screen!=='auth'){S.me=null;S.user=null;S.screen='role';draw()}});run(enter)}
 
 </script></body></html>
