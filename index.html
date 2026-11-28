@@ -160,10 +160,10 @@ async function loadMsgs(id){const{data,error}=await sb.from('messages').select('
 async function enter(){try{
  await Promise.race([loadMe(),new Promise((_,j)=>setTimeout(()=>j(new Error('Przekroczono czas. Sprawdź internet.')),15000))]);
  if(!S.user||!S.me){S.stack=[];S.screen='role';return draw()}
- S.stack=[];S.tab=role()==='ag'?'mine':'home';S.screen='home';await tabData();draw()}
+ S.stack=[];S.tab=role()==='ag'?'mine':'home';S.screen='home';await tabData();draw();syncPush()}
  catch(e){S.err=errTxt(e);S.screen='err';draw()}}
 async function tabData(){try{if(['home','mine','admin'].includes(S.tab))await loadOffers();if(['apps','chats'].includes(S.tab))await loadApps()}catch(e){toast(errTxt(e))}}
-async function setTab(t){S.tab=t;S.stack=[];S.screen='home';draw();await tabData();if(S.screen==='home'&&S.tab===t)draw()}
+async function setTab(t){S.tab=t;S.stack=[];S.screen='home';draw();await tabData();if(t==='profile'){S.push=await pushState()}if(S.screen==='home'&&S.tab===t)draw()}
 function go(sc,p){S.stack.push({screen:S.screen,p:S.p});S.screen=sc;S.p=p;draw()}
 function back(){stopPoll();const x=S.stack.pop();if(x){S.screen=x.screen;S.p=x.p}else S.screen='home';draw()}
 function nav(){const t=role()==='stat'?[['home','Oferty','home'],['chats','Czaty','chat'],['profile','Profil','user']]:[['mine','Ogłoszenia','list'],['apps','Zgłoszenia','user'],['chats','Czaty','chat'],['profile','Profil','user']];
@@ -200,6 +200,7 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
   else if(S.tab==='profile'){hdr('Mój profil');const m=S.me,st=role()==='stat';
    h=`<div class="card"><label>${st?'Imię i nazwisko':'Nazwa agencji / produkcji'}</label><input id="pn" value="${esc(m.name)}">${st?`<div class="row"><div style="flex:1"><label>Wiek</label><input id="pa" inputmode="numeric" value="${esc(m.age)}"></div><div style="flex:1"><label>Wzrost (cm)</label><input id="ph" inputmode="numeric" value="${esc(m.height)}"></div></div>`:''}<label>Miasto</label><input id="pc" value="${esc(m.city)}"></div>
    ${st?`<div class="card"><b>Zdjęcia (1–2)</b><p class="hint">Zmniejszę je same do max 150 KB.</p><div class="photos">${[1,2].map(i=>`<label class="photo" style="margin:0">${m['photo'+i]?`<img src="${esc(m['photo'+i])}" alt="">`:'+ dodaj'}<input type="file" accept="image/*" data-ph="${i}" hidden></label>`).join('')}</div></div>`:''}
+   ${S.push==='off'?`<div class="card"><b>Powiadomienia</b><p class="hint">Telefon da znać, gdy ktoś się zgłosi albo napisze.</p><button class="btn" data-act="pushon">Włącz powiadomienia</button></div>`:S.push==='on'?`<div class="card row" style="justify-content:space-between"><span><b>Powiadomienia włączone</b></span><button class="btn sm ghost" data-act="pushoff" style="padding:10px 14px">Wyłącz</button></div>`:S.push==='denied'?`<p class="hint">Powiadomienia są zablokowane w ustawieniach przeglądarki. Odblokuj je w ustawieniach strony (ikona kłódki przy adresie).</p>`:''}
    <button class="btn" data-act="saveprof">Zapisz profil</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button><p class="hint" style="text-align:center">${esc(S.user.email)}</p>
    <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>
    <button class="btn red" data-act="delacc" style="margin-top:10px;width:100%">${S.confAcc?'Dotknij jeszcze raz: usuwam konto na stałe':'Usuń moje konto'}</button>`}
@@ -224,6 +225,19 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  s.innerHTML=h;
  if(sc==='chat'){$('#bot').innerHTML=`<div class="send"><input id="mi" placeholder="Wiadomość…" maxlength="2000"><button class="sq" style="border-radius:50%;background:var(--acc)" data-act="sendmsg" aria-label="Wyślij">${ic('send','#fff')}</button></div>`;startPoll()}
  else if(bar)nav();else $('#bot').innerHTML=''}
+
+/* ---------- powiadomienia na telefonie ---------- */
+const VK=window.VAPID_PUBLIC_KEY;
+const b64=t=>{const p='='.repeat((4-t.length%4)%4),r=atob((t+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!!VK&&location.protocol==='https:';
+async function pushState(){try{if(!pushOK())return'no';if(Notification.permission==='denied')return'denied';const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();return sub&&Notification.permission==='granted'?'on':'off'}catch(e){return'no'}}
+async function saveSub(sub){const j=sub.toJSON();const r=await sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:S.user.id,p256dh:j.keys.p256dh,auth:j.keys.auth});if(r.error)throw r.error}
+async function pushOn(){const perm=await Notification.requestPermission();if(perm!=='granted'){S.push=perm==='denied'?'denied':'off';draw();return toast('Powiadomienia nie zostały włączone')}
+ const reg=await navigator.serviceWorker.ready;const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VK)});
+ await saveSub(sub);S.push='on';draw();toast('Powiadomienia włączone')}
+async function pushOff(){const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}S.push='off';draw();toast('Powiadomienia wyłączone')}
+async function syncPush(){try{if(await pushState()==='on'){const reg=await navigator.serviceWorker.ready;await saveSub(await reg.pushManager.getSubscription())}}catch(e){}}
+async function dropSub(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(e){}}
 
 /* ---------- czat ---------- */
 let poll=null;
@@ -276,8 +290,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
  if(a==='delacc')return run(async()=>{if(!S.confAcc){S.confAcc=true;draw();return}
   try{await sb.storage.from('photos').remove([S.user.id+'/1.jpg',S.user.id+'/2.jpg'])}catch(e){}
   const r=await sb.rpc('delete_my_account');if(r.error)throw r.error;S.confAcc=false;await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw();toast('Konto zostało usunięte')});
+ if(a==='pushon')return run(pushOn);
+ if(a==='pushoff')return run(pushOff);
  if(a==='retry'){S.screen='boot';draw();return run(enter)}
- if(a==='logout')return run(async()=>{await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw()});
+ if(a==='logout')return run(async()=>{await dropSub();await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw()});
  if(a==='add'){S.ty='st';return go('add')}
  if(a==='saveoffer')return run(async()=>{const v=id=>$(id).value.trim();if(!v('#at')||!v('#ac')||!v('#ax'))return toast('Uzupełnij tytuł, miasto i opis');if(!v('#ad'))return toast('Wybierz datę');
   const r=await sb.from('offers').insert({owner:S.user.id,agency:S.me.name,title:v('#at'),type:S.ty||'st',city:v('#ac'),date:v('#ad'),pay:parseInt(v('#ap'))||0,phone:v('#aph')||null,email:v('#ae')||null,description:v('#ax')});
