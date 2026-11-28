@@ -169,6 +169,9 @@ function back(){stopPoll();const x=S.stack.pop();if(x){S.screen=x.screen;S.p=x.p
 function nav(){const t=role()==='stat'?[['home','Oferty','home'],['chats','Czaty','chat'],['profile','Profil','user']]:[['mine','Ogłoszenia','list'],['apps','Zgłoszenia','user'],['chats','Czaty','chat'],['profile','Profil','user']];
  if(S.isAdmin)t.push(['admin','Admin','shield']);
  $('#bot').innerHTML=`<div class="nav">${t.map(x=>`<button data-tab="${x[0]}" class="${S.tab===x[0]?'on':''}">${ic(x[2])}${x[1]}</button>`).join('')}</div>`}
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+function homeList(){const q=norm(S.q).trim(),fl=sorted(S.offers).filter(o=>(S.f==='all'||o.type===S.f)&&(!q||norm(o.city).includes(q))&&(!S.d||o.date>=S.d));
+ return fl.map(offerCard).join('')||`<div class="empty">${S.q||S.d?'Nic nie pasuje do wyszukiwania':'Brak ofert w tej kategorii'}</div>`}
 const sorted=l=>[...l].sort((a,b)=>(b.is_featured-a.is_featured)||(a.date>b.date?1:-1));
 const offerCard=o=>`<div class="card of ${o.is_featured?'feat':''}" data-open="${o.id}" style="cursor:pointer">${o.is_featured?'<span class="star">★ WYRÓŻNIONE</span>':''}<span class="pill ${o.type==='ep'?'ep':'st'}">${TY[o.type]}</span><h3>${esc(o.title)}</h3><p>${esc(o.agency)}</p><p>${esc(o.city)} • ${fd(o.date)} • <b>${o.pay} PLN</b></p></div>`;
 const avaHTML=p=>`<div class="ava">${p&&p.photo1?`<img src="${esc(p.photo1)}" alt="">`:esc(((p&&p.name)||'?')[0])}</div>`;
@@ -191,8 +194,9 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  ${reg?`<label class="chk"><input type="checkbox" id="ok"><span>Mam ukończone 18 lat i akceptuję <button class="link" data-legal="reg" type="button">Regulamin</button> oraz <button class="link" data-legal="priv" type="button">Politykę prywatności</button>.</span></label>`:''}<button class="btn" data-act="doauth" style="margin-top:18px">${reg?'Załóż konto':'Zaloguj się'}</button></div>
  <div style="text-align:center"><button class="link" data-act="swmode">${reg?'Masz już konto? Zaloguj się':'Nie masz konta? Zarejestruj się'}</button></div>`}
  else if(sc==='home'){bar=true;
-  if(S.tab==='home'){hdr('Oferty');const fl=sorted(S.offers).filter(o=>S.f==='all'||o.type===S.f);
-   h=`<div class="chips">${[['all','Wszystkie'],['st','Statystowanie'],['ep','Epizod']].map(c=>`<button class="chip ${S.f===c[0]?'on':''}" data-f="${c[0]}">${c[1]}</button>`).join('')}</div>`+(fl.map(offerCard).join('')||'<div class="empty">Brak ofert w tej kategorii</div>')}
+  if(S.tab==='home'){hdr('Oferty');
+   h=`<div class="row" style="margin:0 0 12px"><input id="sq" placeholder="Miasto, np. Kraków" value="${esc(S.q||'')}" autocomplete="off" style="flex:1.4"><input id="sd" type="date" value="${esc(S.d||'')}" aria-label="Od daty" style="flex:1"></div>
+   <div class="chips">${[['all','Wszystkie'],['st','Statystowanie'],['ep','Epizod']].map(c=>`<button class="chip ${S.f===c[0]?'on':''}" data-f="${c[0]}">${c[1]}</button>`).join('')}</div><div id="olist">${homeList()}</div>`}
   else if(S.tab==='mine'){hdr('Moje ogłoszenia',false,`<button class="sq" data-act="add" aria-label="Dodaj">${ic('plus')}</button>`);
    h=`<button class="btn" data-act="add" style="margin-bottom:18px">+ Dodaj ogłoszenie</button>`+(sorted(S.offers.filter(o=>o.owner===S.user.id)).map(offerCard).join('')||'<div class="empty">Jeszcze nic nie dodano</div>')}
   else if(S.tab==='apps'){hdr('Zgłoszenia');h=S.apps.map(a=>`<div class="card row" data-cand="${a.id}" style="cursor:pointer">${avaHTML(a.profiles)}<div style="min-width:0"><b>${esc(a.profiles&&a.profiles.name)}</b><div class="hint" style="margin:0">${esc(a.profiles?candLine(a.profiles):'')}</div><div class="hint" style="margin:0">do: ${esc(a.offers&&a.offers.title)}</div></div></div>`).join('')||'<div class="empty">Brak zgłoszeń</div>'}
@@ -302,6 +306,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
   if(role()==='stat'){u.age=parseInt($('#pa').value)||null;u.height=parseInt($('#ph').value)||null}
   const r=await sb.from('profiles').update(u).eq('id',S.user.id);if(r.error)throw r.error;Object.assign(S.me,u);toast('Profil zapisany')});
  if(a==='sendmsg')return run(sendMsg)});
+document.addEventListener('input',e=>{if(e.target.id==='sq'||e.target.id==='sd'){S[e.target.id==='sq'?'q':'d']=e.target.value;const l=$('#olist');if(l)l.innerHTML=homeList()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mi')run(sendMsg)});
 document.addEventListener('change',e=>{const f=e.target;if(!f.dataset.ph||!f.files[0])return;run(()=>upPhoto(+f.dataset.ph,f.files[0]))});
 
