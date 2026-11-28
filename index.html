@@ -80,6 +80,9 @@ body{padding:0}
 .nav{padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
 .send{padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
 a.sq{color:inherit;text-decoration:none}
+.legal h3{margin:20px 0 6px;font-size:16px;font-weight:800}.legal h3:first-child{margin-top:0}.legal p,.legal li{font-size:14px;color:#3D4463;margin:6px 0;font-weight:600}.legal ul{padding-left:20px;margin:6px 0}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:16px 4px 0;font-size:13px;color:#3D4463;font-weight:600}.chk input{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:#8B78F6}
+.chk .link{padding:0;font-size:13px}
 </style></head><body>
 <div class="phone"><div id="top"></div><div id="scr"></div><div id="bot"></div><div class="toast" id="toast"></div></div>
 <script src="config.js"></script>
@@ -99,6 +102,27 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd=d=>{if(!d)return'';const[a,b,c]=d.split('-');return`${c}.${b}.${a}`};
 const TY={ep:'EPIZOD',st:'STATYSTOWANIE'};
+
+const OP=window.OPERATOR_NAME||'Operator serwisu Casting Blisko',CM=window.CONTACT_EMAIL||'(adres e-mail kontaktowy)';
+const LEGAL={
+reg:`<h3>1. Czym jest Casting Blisko</h3><p>Casting Blisko ("Serwis") to aplikacja internetowa, która łączy agencje castingowe i produkcje ze statystami i epizodystami. Serwis udostępnia ogłoszenia, zgłoszenia i prosty czat. Serwis nie jest stroną umów zawieranych między użytkownikami i nie gwarantuje zatrudnienia ani wynagrodzenia.</p>
+<h3>2. Konto</h3><ul><li>Konto mogą założyć osoby, które ukończyły 18 lat.</li><li>Podajesz prawdziwe dane i chronisz swoje hasło.</li><li>Rodzaj konta (statysta lub agencja) wybierasz przy rejestracji.</li></ul>
+<h3>3. Zasady dla wszystkich</h3><ul><li>Nie publikujesz treści nielegalnych, obraźliwych, dyskryminujących ani wprowadzających w błąd.</li><li>Nie wysyłasz spamu i nie nękasz innych osób.</li><li>Nie żądasz od kandydatów opłat za udział w castingu ani za wpis do bazy.</li><li>Zdjęcia dodajesz tylko swoje lub takie, do których masz prawa.</li></ul>
+<h3>4. Zasady dla agencji i produkcji</h3><p>Ogłoszenie zawiera prawdziwe informacje o pracy: termin, miejsce, stawkę i wymagania. Agencja odpowiada za treść ogłoszeń oraz za zgodność swojej działalności z prawem, w tym z przepisami o ochronie danych kandydatów, których profile otrzymuje.</p>
+<h3>5. Zasady dla statystów</h3><p>Zgłaszając się do oferty, przekazujesz agencji swoją wizytówkę (imię, wiek, wzrost, miasto, zdjęcia). Robisz to dobrowolnie i możesz w każdej chwili usunąć konto.</p>
+<h3>6. Odpowiedzialność</h3><p>Serwis jest udostępniany w stanie, w jakim jest. Dokładamy starań, aby działał poprawnie, ale nie odpowiadamy za treści użytkowników ani za przebieg współpracy między agencją a statystą. Przed wyjazdem na plan sprawdź agencję i warunki pracy.</p>
+<h3>7. Moderacja</h3><p>Administrator może usunąć ogłoszenie lub konto naruszające regulamin. Część ogłoszeń może być wyróżniona i wyświetlana na górze listy.</p>
+<h3>8. Usunięcie konta</h3><p>Konto możesz usunąć sam w zakładce Profil. Usunięcie kasuje Twoje dane, zdjęcia, zgłoszenia i wiadomości.</p>
+<h3>9. Zmiany i kontakt</h3><p>Regulamin może być zmieniany. O istotnych zmianach poinformujemy w aplikacji. Kontakt: ${esc(CM)}. Operator: ${esc(OP)}.</p><p style="color:#8A93AD;font-size:12px">Obowiązuje od 28.11.2026.</p>`,
+priv:`<h3>1. Kto odpowiada za Twoje dane</h3><p>Administratorem danych jest ${esc(OP)}, kontakt: ${esc(CM)}.</p>
+<h3>2. Jakie dane zbieramy</h3><ul><li>Adres e-mail i hasło (hasło jest przechowywane w formie zaszyfrowanej).</li><li>Imię i nazwisko lub nazwa agencji, miasto.</li><li>Statysta dodatkowo: wiek, wzrost, zdjęcia (do 2).</li><li>Treść ogłoszeń, zgłoszeń i wiadomości z czatu.</li></ul>
+<h3>3. Po co i na jakiej podstawie</h3><ul><li>Prowadzenie konta i działanie serwisu: art. 6 ust. 1 lit. b RODO (umowa).</li><li>Bezpieczeństwo i moderacja: art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes).</li></ul>
+<h3>4. Kto widzi Twoje dane</h3><ul><li>Statysta: agencja widzi Twoją wizytówkę i zdjęcia tylko wtedy, gdy zgłosisz się do jej ogłoszenia.</li><li>Agencja: nazwa agencji i treść ogłoszeń są widoczne dla zalogowanych użytkowników.</li><li>Twój e-mail widzą tylko Ty i administrator.</li></ul>
+<h3>5. Komu powierzamy dane</h3><p>Dane są przechowywane w usłudze Supabase (baza danych i pliki) oraz strona jest udostępniana przez GitHub Pages. Dostawcy ci mogą przetwarzać dane poza Polską, na podstawie standardowych klauzul umownych.</p>
+<h3>6. Jak długo</h3><p>Do czasu usunięcia konta. Po usunięciu konta Twoje dane, zdjęcia, zgłoszenia i wiadomości są kasowane.</p>
+<h3>7. Twoje prawa</h3><p>Masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia i sprzeciwu. Dane edytujesz w zakładce Profil, a konto usuwasz tam samodzielnie. W razie pytań napisz na ${esc(CM)}. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (uodo.gov.pl).</p>
+<h3>8. Pliki cookie</h3><p>Serwis używa pamięci przeglądarki tylko do utrzymania logowania. Nie stosujemy reklam ani śledzenia.</p>
+<h3>9. Osoby niepełnoletnie</h3><p>Serwis jest przeznaczony dla osób pełnoletnich.</p><p style="color:#8A93AD;font-size:12px">Obowiązuje od 28.11.2026.</p>`};
 const OK=window.SUPABASE_URL&&!/WKLEJ/.test(window.SUPABASE_URL)&&window.supabase;
 let sb=null;if(OK)sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);
 let S={user:null,me:null,isAdmin:false,pick:null,mode:'register',screen:'boot',stack:[],tab:'home',f:'all',offers:[],apps:[],msgs:[],p:null,ty:'st',busy:false};
@@ -153,16 +177,18 @@ const candLine=p=>[p.age?p.age+' lat':'',p.height?p.height+' cm':'',p.city].filt
 /* ---------- rysowanie ---------- */
 function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  if(sc==='boot'){hdr('Casting Blisko');h='<div class="empty">Ładuję…</div>'}
+ else if(sc==='legal'){hdr(S.p==='reg'?'Regulamin':'Polityka prywatności',true);h=`<div class="card legal">${LEGAL[S.p]}</div>`}
  else if(sc==='err'){hdr('Casting Blisko');h=`<div class="card"><b>Coś poszło nie tak</b><p style="word-break:break-word">${esc(S.err)}</p><button class="btn" data-act="retry">Spróbuj ponownie</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button></div>`}
  else if(sc==='nocfg'){hdr('Casting Blisko');h='<div class="card"><b>Jeszcze jedno połączenie</b><p>Aplikacja nie ma jeszcze adresu bazy danych. Wklej SUPABASE_URL i SUPABASE_ANON_KEY do pliku <b>config.js</b>.</p></div>'}
  else if(sc==='role'){hdr('Wybierz profil');h=`<p class="hint">Kim jesteś? Raz wybrany profil zostaje przy koncie.</p>
  <button class="card role ${S.pick==='stat'?'on':''}" data-pick="stat">${ic('user')}Jestem Statystą / Epizodystą</button>
  <button class="card role ${S.pick==='ag'?'on':''}" data-pick="ag">${ic('cam')}Jestem Agencją / Produkcją</button>
  <button class="btn" data-act="toauth" style="margin-top:8px">Kontynuuj</button>
- <div style="text-align:center"><button class="link" data-act="tologin">Mam już konto – zaloguj się</button></div>`}
+ <div style="text-align:center"><button class="link" data-act="tologin">Mam już konto – zaloguj się</button></div>
+ <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>`}
  else if(sc==='auth'){const reg=S.mode==='register';hdr(reg?'Rejestracja':'Logowanie',true);
  h=`<div class="card">${reg?`<label>${S.pick==='ag'?'Nazwa agencji / produkcji':'Imię i nazwisko'}</label><input id="nm" autocomplete="name">`:''}<label>E-mail</label><input id="em" type="email" autocomplete="email" placeholder="ty@poczta.pl"><label>Hasło</label><input id="pw" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="min. 6 znaków">
- <button class="btn" data-act="doauth" style="margin-top:18px">${reg?'Załóż konto':'Zaloguj się'}</button></div>
+ ${reg?`<label class="chk"><input type="checkbox" id="ok"><span>Mam ukończone 18 lat i akceptuję <button class="link" data-legal="reg" type="button">Regulamin</button> oraz <button class="link" data-legal="priv" type="button">Politykę prywatności</button>.</span></label>`:''}<button class="btn" data-act="doauth" style="margin-top:18px">${reg?'Załóż konto':'Zaloguj się'}</button></div>
  <div style="text-align:center"><button class="link" data-act="swmode">${reg?'Masz już konto? Zaloguj się':'Nie masz konta? Zarejestruj się'}</button></div>`}
  else if(sc==='home'){bar=true;
   if(S.tab==='home'){hdr('Oferty');const fl=sorted(S.offers).filter(o=>S.f==='all'||o.type===S.f);
@@ -174,7 +200,9 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
   else if(S.tab==='profile'){hdr('Mój profil');const m=S.me,st=role()==='stat';
    h=`<div class="card"><label>${st?'Imię i nazwisko':'Nazwa agencji / produkcji'}</label><input id="pn" value="${esc(m.name)}">${st?`<div class="row"><div style="flex:1"><label>Wiek</label><input id="pa" inputmode="numeric" value="${esc(m.age)}"></div><div style="flex:1"><label>Wzrost (cm)</label><input id="ph" inputmode="numeric" value="${esc(m.height)}"></div></div>`:''}<label>Miasto</label><input id="pc" value="${esc(m.city)}"></div>
    ${st?`<div class="card"><b>Zdjęcia (1–2)</b><p class="hint">Zmniejszę je same do max 150 KB.</p><div class="photos">${[1,2].map(i=>`<label class="photo" style="margin:0">${m['photo'+i]?`<img src="${esc(m['photo'+i])}" alt="">`:'+ dodaj'}<input type="file" accept="image/*" data-ph="${i}" hidden></label>`).join('')}</div></div>`:''}
-   <button class="btn" data-act="saveprof">Zapisz profil</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button><p class="hint" style="text-align:center">${esc(S.user.email)}</p>`}
+   <button class="btn" data-act="saveprof">Zapisz profil</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button><p class="hint" style="text-align:center">${esc(S.user.email)}</p>
+   <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>
+   <button class="btn red" data-act="delacc" style="margin-top:10px;width:100%">${S.confAcc?'Dotknij jeszcze raz: usuwam konto na stałe':'Usuń moje konto'}</button>`}
   else if(S.tab==='admin'){hdr('Panel administratora');
    h=`<p class="hint">Usuwasz dowolne ogłoszenie i włączasz wyróżnienie (na górze listy, z fioletową ramką).</p>`+sorted(S.offers).map(o=>`<div class="card of ${o.is_featured?'feat':''}"><span class="pill ${o.type==='ep'?'ep':'st'}">${TY[o.type]}</span><h3>${esc(o.title)}</h3><p>${esc(o.agency)} • ${esc(o.city)}</p><div class="row" style="margin-top:12px"><button class="btn sm ${o.is_featured?'':'ghost'}" data-feat="${o.id}" style="flex:1;padding:11px">${o.is_featured?'★ Wyróżnione':'☆ Wyróżnij'}</button><button class="btn sm red" data-del="${o.id}" style="padding:11px 16px;flex:none;width:56px" aria-label="Usuń">${S.confirmDel===o.id?'Tak?':ic('trash')}</button></div></div>`).join('')}}
  else if(sc==='detail'){const o=S.offers.find(x=>x.id===S.p);hdr('Szczegóły oferty',true);if(!o){back();return}
@@ -218,7 +246,8 @@ async function upPhoto(i,file){const b=await compress(file),path=`${S.user.id}/$
  const r=await sb.from('profiles').update({['photo'+i]:url}).eq('id',S.user.id);if(r.error)throw r.error;S.me['photo'+i]=url;draw();toast('Zdjęcie zapisane ('+Math.round(b.size/1024)+' KB)')}
 
 /* ---------- akcje ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[data-act],[data-f],[data-open],[data-tab],[data-apply],[data-feat],[data-del],[data-ty],[data-cand],[data-chat]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[data-act],[data-f],[data-open],[data-tab],[data-apply],[data-feat],[data-del],[data-ty],[data-cand],[data-chat],[data-legal]');if(!t)return;const d=t.dataset;
+ if(d.legal)return go('legal',d.legal);
  if(d.pick){S.pick=d.pick;return draw()}
  if(d.f){S.f=d.f;return draw()}
  if(d.open)return go('detail',+d.open);
@@ -239,11 +268,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
  if(a==='tologin'){S.mode='login';return go('auth')}
  if(a==='swmode'){S.mode=S.mode==='login'?'register':'login';return draw()}
  if(a==='doauth')return run(async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!em.includes('@'))return toast('Wpisz poprawny e-mail');if(pw.length<6)return toast('Hasło: min. 6 znaków');
-  if(S.mode==='register'){const nm=$('#nm').value.trim();if(!nm)return toast('Wpisz '+(S.pick==='ag'?'nazwę agencji':'imię i nazwisko'));
+  if(S.mode==='register'){const nm=$('#nm').value.trim();if(!$('#ok').checked)return toast('Zaznacz zgodę na regulamin i politykę prywatności');if(!nm)return toast('Wpisz '+(S.pick==='ag'?'nazwę agencji':'imię i nazwisko'));
    const r=await sb.auth.signUp({email:em,password:pw,options:{data:{role:S.pick,name:nm}}});if(r.error)throw r.error;
    if(!r.data.session){toast('Sprawdź e-mail i kliknij link, potem się zaloguj');S.mode='login';return draw()}}
   else{const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error}
   await enter()});
+ if(a==='delacc')return run(async()=>{if(!S.confAcc){S.confAcc=true;draw();return}
+  try{await sb.storage.from('photos').remove([S.user.id+'/1.jpg',S.user.id+'/2.jpg'])}catch(e){}
+  const r=await sb.rpc('delete_my_account');if(r.error)throw r.error;S.confAcc=false;await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw();toast('Konto zostało usunięte')});
  if(a==='retry'){S.screen='boot';draw();return run(enter)}
  if(a==='logout')return run(async()=>{await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.screen='role';draw()});
  if(a==='add'){S.ty='st';return go('add')}
