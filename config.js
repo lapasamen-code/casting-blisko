@@ -8,4 +8,4 @@ window.VAPID_PUBLIC_KEY = 'BB5qPGbH7HlgFdCmQCXX_ZD_tDH4DZxKwQt47UGt-dHC9JIG_p4EK
 // Włącz (true) dopiero po ustawieniu wysyłania maili w Supabase
 window.RESET_ENABLED = true;
 // Klucz witryny Cloudflare Turnstile (puste = bez zabezpieczenia)
-window.TURNSTILE_SITEKEY = '';
+window.TURNSTILE_SITEKEY = '0x4AAAAAAGXlIbwYU8lB_ubt';
