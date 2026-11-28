@@ -106,7 +106,7 @@ const role=()=>S.me?S.me.role:null;
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
 const hdr=(t,b,r)=>{$('#top').innerHTML=(b?`<button class="sq" data-act="back" aria-label="Wstecz">${ic('back')}</button>`:'')+`<h1>${t}</h1>`+(r||'')};
 const errTxt=e=>{const m=(e&&e.message)||String(e);
- if(/Invalid login/i.test(m))return'Zły e-mail lub hasło';if(/already registered/i.test(m))return'Takie konto już istnieje. Zaloguj się.';
+ if(/not confirmed/i.test(m))return'Najpierw potwierdź e-mail (link w poczcie) albo wyłącz Confirm email w Supabase';if(/Invalid login/i.test(m))return'Zły e-mail lub hasło';if(/already registered/i.test(m))return'Takie konto już istnieje. Zaloguj się.';
  if(/at least 6/i.test(m))return'Hasło musi mieć min. 6 znaków';if(/valid email|invalid.*email/i.test(m))return'Wpisz poprawny e-mail';
  if(/Failed to fetch|NetworkError/i.test(m))return'Brak internetu';if(/rate limit/i.test(m))return'Za dużo prób, spróbuj za chwilę';return'Błąd: '+m};
 async function run(fn){if(S.busy)return;S.busy=true;try{return await fn()}catch(e){toast(errTxt(e))}finally{S.busy=false}}
@@ -114,8 +114,13 @@ async function run(fn){if(S.busy)return;S.busy=true;try{return await fn()}catch(
 /* ---------- dane ---------- */
 async function loadMe(){const{data:{session}}=await sb.auth.getSession();S.user=session?session.user:null;
  if(!S.user){S.me=null;S.isAdmin=false;return}
- const{data}=await sb.from('profiles').select('*').eq('id',S.user.id).maybeSingle();S.me=data;
- const r=await sb.rpc('is_admin');S.isAdmin=r.data===true}
+ let r=await sb.from('profiles').select('*').eq('id',S.user.id).maybeSingle();
+ if(r.error)throw r.error;
+ if(!r.data){const md=S.user.user_metadata||{};
+  const ins=await sb.from('profiles').insert({id:S.user.id,role:md.role==='ag'?'ag':'stat',name:String(md.name||'').slice(0,80)}).select('*').maybeSingle();
+  if(ins.error)throw new Error('Brak profilu w bazie ('+ins.error.message+'). Trzeba uruchomić kod naprawczy w Supabase.');r=ins}
+ S.me=r.data;
+ const a=await sb.rpc('is_admin');S.isAdmin=a.data===true}
 async function loadOffers(){const{data,error}=await sb.from('offers').select('*').order('is_featured',{ascending:false}).order('date',{ascending:true});if(error)throw error;S.offers=data||[]}
 const APPSEL='id,offer_id,user_id,created_at,offers(id,title,agency,owner),profiles(id,name,age,height,city,photo1,photo2)';
 async function loadApps(){let q=sb.from('applications').select(APPSEL).order('created_at',{ascending:false});
