@@ -1,0 +1,3 @@
+// Adres i klucz publiczny z Supabase (klucz publishable jest z założenia jawny)
+window.SUPABASE_URL = 'https://rcbilnfqsxsvbylreyfc.supabase.co';
+window.SUPABASE_ANON_KEY = 'sb_publishable_akqj0P8vsGO8Cg8cp_D00g_oZ-_FpI3';
