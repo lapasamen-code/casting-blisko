@@ -89,6 +89,7 @@ a.sq{color:inherit;text-decoration:none}
 .owl-face{display:block;width:112px;height:auto;margin:0 auto -6px;position:relative;z-index:1;pointer-events:none}
 #splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s}#splash.off{opacity:0;pointer-events:none}#splash img{width:min(250px,62vw);height:auto}#splash b{font-size:26px;color:var(--ink);letter-spacing:.01em}#splash small{color:var(--mut);font-size:14px}
 
+.pill.bl{background:#FBE3E7;color:#E5566D}.pill.okp{background:#DDF3E8;color:#1F7A4D}
 .gbar{display:flex;gap:12px;padding:10px 14px 14px;background:var(--bg);padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}.gbar .btn{flex:1;margin:0}
 .gb{display:flex;gap:12px;align-items:center;margin:0 0 14px}.gb img{width:56px;height:56px;object-fit:contain;flex:none}.lockl{color:var(--mut);font-size:13px}
 </style></head><body>
@@ -146,14 +147,15 @@ async function run(fn){if(S.busy)return;S.busy=true;try{return await fn()}catch(
 
 /* ---------- dane ---------- */
 async function loadMe(){const{data:{session}}=await sb.auth.getSession();S.user=session?session.user:null;
- if(!S.user){S.me=null;S.isAdmin=false;return}
+ if(!S.user){S.me=null;S.isAdmin=false;S.blocked=false;return}
  let r=await sb.from('profiles').select('*').eq('id',S.user.id).maybeSingle();
  if(r.error)throw r.error;
  if(!r.data){const md=S.user.user_metadata||{};
   const ins=await sb.from('profiles').insert({id:S.user.id,role:md.role==='ag'?'ag':'stat',name:String(md.name||'').slice(0,80)}).select('*').maybeSingle();
   if(ins.error)throw new Error('Brak profilu w bazie ('+ins.error.message+'). Trzeba uruchomić kod naprawczy w Supabase.');r=ins}
  S.me=r.data;
- const a=await sb.rpc('is_admin');S.isAdmin=a.data===true}
+ const a=await sb.rpc('is_admin');S.isAdmin=a.data===true;
+ try{const b=await sb.rpc('am_blocked');S.blocked=b.data===true}catch(e){S.blocked=false}}
 async function loadOffers(){if(S.guest){const g=await sb.from('offers_public').select('id,title,type,city,date,pay,description,is_featured').order('is_featured',{ascending:false}).order('date',{ascending:true});if(g.error)throw g.error;S.offers=(g.data||[]).map(o=>({...o,agency:'',phone:null,email:null}));return}
  const{data,error}=await sb.from('offers').select('*').order('is_featured',{ascending:false}).order('date',{ascending:true});if(error)throw error;S.offers=data||[]}
 const APPSEL='id,offer_id,user_id,created_at,offers(id,title,agency,owner),profiles(id,name,age,height,city,photo1,photo2)';
@@ -171,10 +173,12 @@ async function enter(){try{
  if(S.recovery){S.screen='newpw';return draw()}
  await Promise.race([loadMe(),new Promise((_,j)=>setTimeout(()=>j(new Error('Przekroczono czas. Sprawdź internet.')),15000))]);
  if(!S.user||!S.me){S.guest=true;S.stack=[];S.tab='home';S.screen='home';try{await loadOffers()}catch(e){S.guest=false;S.screen='role';return draw()}return draw()}
- S.guest=false;S.stack=[];S.tab=role()==='ag'?'mine':'home';S.screen='home';await tabData();draw();syncPush();
+ S.guest=false;S.stack=[];if(S.blocked){S.screen='blocked';return draw()}
+ S.tab=role()==='ag'?'mine':'home';S.screen='home';await tabData();draw();syncPush();
  if(S.after){const id=S.after;S.after=null;if(role()==='stat'&&S.offers.some(o=>o.id===id))go('detail',id)}}
  catch(e){S.err=errTxt(e);S.screen='err';draw()}}
-async function tabData(){try{if(['home','mine','admin'].includes(S.tab))await loadOffers();if(['apps','chats'].includes(S.tab))await loadApps()}catch(e){toast(errTxt(e))}}
+async function loadAdm(){const r=await sb.rpc('admin_users');if(r.error)throw r.error;S.adm=r.data||[]}
+async function tabData(){try{if(['home','mine','admin'].includes(S.tab))await loadOffers();if(S.tab==='admin')await loadAdm();if(['apps','chats'].includes(S.tab))await loadApps()}catch(e){toast(errTxt(e))}}
 async function setTab(t){S.tab=t;S.stack=[];S.screen='home';draw();await tabData();if(t==='profile'){S.push=await pushState()}if(S.screen==='home'&&S.tab===t)draw()}
 function go(sc,p){S.stack.push({screen:S.screen,p:S.p});S.screen=sc;S.p=p;draw()}
 function back(){stopPoll();const x=S.stack.pop();if(x){S.screen=x.screen;S.p=x.p}else S.screen='home';draw()}
@@ -190,6 +194,8 @@ const offerCard=o=>`<div class="card of ${o.is_featured?'feat':''}" data-open="$
 const avaHTML=p=>`<div class="ava">${p&&p.photo1?`<img src="${esc(p.photo1)}" alt="">`:esc(((p&&p.name)||'?')[0])}</div>`;
 const candLine=p=>[p.age?p.age+' lat':'',p.height?p.height+' cm':'',p.city].filter(Boolean).join(', ');
 
+function admList(){const q=norm(S.aq).trim(),w=S.at==='g'?'ag':'stat';
+ return (S.adm||[]).filter(u=>u.role===w&&(!q||norm([u.name,u.email,u.city].join(' ')).includes(q))).map(u=>`<div class="card row" data-au="${u.id}" style="cursor:pointer"><div class="ava">${esc((u.name||'?')[0])}</div><div style="min-width:0;flex:1"><b>${esc(u.name||'(bez nazwy)')}</b>${u.blocked?' <span class="pill bl">ZABLOKOWANY</span>':''}${u.trusted?' <span class="pill okp">ZAUFANY</span>':''}<div class="hint" style="margin:0;word-break:break-all">${esc(u.email)}</div><div class="hint" style="margin:0">${esc(u.city||'')}${u.city?' • ':''}od ${fd(String(u.created_at).slice(0,10))} • ${w==='ag'?u.offers_cnt+' ogł.':u.apps_cnt+' zgł.'}</div>${u.note?`<div class="hint" style="margin:2px 0 0;font-style:italic">${esc(u.note)}</div>`:''}</div></div>`).join('')||'<div class="empty">Brak wyników</div>'}
 /* ---------- rysowanie ---------- */
 function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  if(sc==='boot'){hdr('Casting Blisko');h='<div class="empty">Ładuję…</div>'}
@@ -223,8 +229,19 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
    <button class="btn" data-act="saveprof">Zapisz profil</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button><p class="hint" style="text-align:center">${esc(S.user.email)}</p>
    <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>
    <button class="btn red" data-act="delacc" style="margin-top:10px;width:100%">${S.confAcc?'Dotknij jeszcze raz: usuwam konto na stałe':'Usuń moje konto'}</button>`}
-  else if(S.tab==='admin'){hdr('Panel administratora');
-   h=`<p class="hint">Usuwasz dowolne ogłoszenie i włączasz wyróżnienie (na górze listy, z fioletową ramką).</p>`+sorted(S.offers).map(o=>`<div class="card of ${o.is_featured?'feat':''}"><span class="pill ${o.type==='ep'?'ep':'st'}">${TY[o.type]}</span><h3>${esc(o.title)}</h3><p>${esc(o.agency)} • ${esc(o.city)}</p><div class="row" style="margin-top:12px"><button class="btn sm ${o.is_featured?'':'ghost'}" data-feat="${o.id}" style="flex:1;padding:11px">${o.is_featured?'★ Wyróżnione':'☆ Wyróżnij'}</button><button class="btn sm red" data-del="${o.id}" style="padding:11px 16px;flex:none;width:56px" aria-label="Usuń">${S.confirmDel===o.id?'Tak?':ic('trash')}</button></div></div>`).join('')}}
+  else if(S.tab==='admin'){hdr('Panel administratora');S.at=S.at||'u';
+   const U=S.adm||[],ns=U.filter(u=>u.role==='stat').length,na=U.filter(u=>u.role==='ag').length,nb=U.filter(u=>u.blocked).length;
+   h=`<div class="chips">${[['u','Statyści'],['g','Agencje'],['o','Oferty']].map(c=>`<button class="chip ${S.at===c[0]?'on':''}" data-at="${c[0]}">${c[1]}</button>`).join('')}</div>`+
+   (S.at==='o'?`<p class="hint">Usuwasz dowolne ogłoszenie i włączasz wyróżnienie (na górze listy, z fioletową ramką).</p>`+sorted(S.offers).map(o=>`<div class="card of ${o.is_featured?'feat':''}"><span class="pill ${o.type==='ep'?'ep':'st'}">${TY[o.type]}</span><h3>${esc(o.title)}</h3><p>${esc(o.agency)} • ${esc(o.city)}</p><div class="row" style="margin-top:12px"><button class="btn sm ${o.is_featured?'':'ghost'}" data-feat="${o.id}" style="flex:1;padding:11px">${o.is_featured?'★ Wyróżnione':'☆ Wyróżnij'}</button><button class="btn sm red" data-del="${o.id}" style="padding:11px 16px;flex:none;width:56px" aria-label="Usuń">${S.confirmDel===o.id?'Tak?':ic('trash')}</button></div></div>`).join(''):`<p class="hint">${ns} statystów · ${na} agencji${nb?' · '+nb+' zablokowanych':''}</p><input id="aq" placeholder="Szukaj: imię, e-mail, miasto" value="${esc(S.aq||'')}" autocomplete="off" style="margin-bottom:12px"><div id="alist">${admList()}</div>`)}}
+
+ else if(sc==='blocked'){hdr('Casting Blisko');h=`<img class="owl-face" src="owl-face.webp" alt=""><div class="card"><b>Konto zablokowane</b><p class="hint" style="margin:8px 0 0">Twoje konto zostało zablokowane przez administratora. Jeśli to pomyłka, napisz na ${esc(window.CONTACT_EMAIL||'')}.</p><button class="btn ghost" data-act="logout" style="margin-top:16px">Wyloguj się</button></div>`}
+ else if(sc==='auser'){const u=(S.adm||[]).find(x=>x.id===S.p);if(!u){back();return}hdr(esc(u.name||'Użytkownik'),true);const ag=u.role==='ag',offs=ag?S.offers.filter(o=>o.owner===u.id):[];
+  h=`<div class="card"><div class="row"><div class="ava" style="width:56px;height:56px;font-size:22px">${esc((u.name||'?')[0])}</div><div style="min-width:0"><b style="font-size:18px">${esc(u.name||'(bez nazwy)')}</b><div class="hint" style="margin:0">${ag?'Agencja / Produkcja':'Statysta / Epizodysta'}${u.blocked?' • ZABLOKOWANY':''}</div></div></div>
+  <p class="hint" style="margin:12px 0 0;word-break:break-all">${esc(u.email)}${u.city?'<br>'+esc(u.city):''}<br>Zarejestrowano: ${fd(String(u.created_at).slice(0,10))}<br>${ag?u.offers_cnt+' ogłoszeń':u.apps_cnt+' zgłoszeń'}</p></div>
+  <div class="card"><label>Notatka (widzisz ją tylko Ty)</label><textarea id="un" style="min-height:90px" placeholder="np. kłopotliwy, znam osobiście…">${esc(u.note||'')}</textarea><label class="chk"><input type="checkbox" id="ut" ${u.trusted?'checked':''}><span>Zaufany (znam tę osobę)</span></label><button class="btn" data-act="usave" style="margin-top:14px">Zapisz</button></div>
+  ${offs.length?`<div class="lab" style="margin:6px 4px 8px;font-weight:800">Ogłoszenia agencji</div>`+offs.map(o=>`<div class="card of"><span class="pill ${o.type==='ep'?'ep':'st'}">${TY[o.type]}</span><h3>${esc(o.title)}</h3><p>${esc(o.city)} • ${fd(o.date)}</p><button class="btn sm red" data-del="${o.id}" style="margin-top:8px;padding:11px">${S.confirmDel===o.id?'Dotknij jeszcze raz, aby usunąć':'Usuń ogłoszenie'}</button></div>`).join(''):''}
+  <button class="btn red" data-act="ublock" style="margin-top:6px">${u.blocked?'Odblokuj konto':S.conf==='b'+u.id?'Dotknij jeszcze raz: blokuję':'Zablokuj konto'}</button>
+  <button class="btn red" data-act="udel" style="margin-top:12px">${S.conf==='d'+u.id?'Dotknij jeszcze raz: usuwam na stałe':'Usuń konto na stałe'}</button>`}
  else if(sc==='detail'){const o=S.offers.find(x=>x.id===S.p);hdr('Szczegóły oferty',true);if(!o){back();return}
   const mine=S.apps.find(a=>a.offer_id===o.id),tel=(o.phone||'').replace(/[^\d+]/g,''),sub=encodeURIComponent('Zgłoszenie: '+o.title);
   h=`<div class="card of"><span class="pill ${o.type==='ep'?'ep':'st'}">${TY[o.type]}</span><h3 style="font-size:22px">${esc(o.title)}</h3>${o.agency?`<p>${esc(o.agency)}</p>`:'<p class="lockl">Agencja widoczna po zalogowaniu</p>'}<p><b>${o.pay} PLN</b> / dzień</p></div>
@@ -294,8 +311,10 @@ async function upPhoto(i,file){const b=await compress(file),path=`${S.user.id}/$
  const r=await sb.from('profiles').update({['photo'+i]:url}).eq('id',S.user.id);if(r.error)throw r.error;S.me['photo'+i]=url;draw();toast('Zdjęcie zapisane ('+Math.round(b.size/1024)+' KB)')}
 
 /* ---------- akcje ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[data-act],[data-f],[data-open],[data-tab],[data-apply],[data-feat],[data-del],[data-ty],[data-cand],[data-chat],[data-legal]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[data-act],[data-f],[data-open],[data-tab],[data-apply],[data-feat],[data-del],[data-ty],[data-cand],[data-chat],[data-legal],[data-at],[data-au]');if(!t)return;const d=t.dataset;
  if(d.legal)return go('legal',d.legal);
+ if(d.at){S.at=d.at;return draw()}
+ if(d.au)return go('auser',d.au);
  if(d.pick){S.pick=d.pick;return draw()}
  if(d.f){S.f=d.f;return draw()}
  if(d.open)return go('detail',+d.open);
@@ -327,6 +346,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
  if(a==='delacc')return run(async()=>{if(!S.confAcc){S.confAcc=true;draw();return}
   try{await sb.storage.from('photos').remove([S.user.id+'/1.jpg',S.user.id+'/2.jpg'])}catch(e){}
   const r=await sb.rpc('delete_my_account');if(r.error)throw r.error;S.confAcc=false;await sb.auth.signOut();S.me=null;S.user=null;S.isAdmin=false;S.stack=[];S.guest=true;await enter();toast('Konto zostało usunięte')});
+
+ if(a==='usave')return run(async()=>{const u=S.adm.find(x=>x.id===S.p);const r=await sb.rpc('admin_set_flags',{uid:u.id,p_blocked:u.blocked,p_trusted:$('#ut').checked,p_note:$('#un').value.trim()});if(r.error)throw r.error;await loadAdm();draw();toast('Zapisano')});
+ if(a==='ublock')return run(async()=>{const u=S.adm.find(x=>x.id===S.p);if(!u.blocked&&S.conf!=='b'+u.id){S.conf='b'+u.id;draw();return toast('Dotknij jeszcze raz, aby zablokować')}
+  const r=await sb.rpc('admin_set_flags',{uid:u.id,p_blocked:!u.blocked,p_trusted:u.trusted,p_note:u.note||''});if(r.error)throw r.error;S.conf=null;await loadAdm();await loadOffers();draw();toast(u.blocked?'Konto odblokowane':'Konto zablokowane')});
+ if(a==='udel')return run(async()=>{const u=S.adm.find(x=>x.id===S.p);if(S.conf!=='d'+u.id){S.conf='d'+u.id;draw();return toast('Dotknij jeszcze raz, aby usunąć na stałe')}
+  try{await sb.storage.from('photos').remove([u.id+'/1.jpg',u.id+'/2.jpg'])}catch(e){}
+  const r=await sb.rpc('admin_delete_user',{uid:u.id});if(r.error)throw r.error;S.conf=null;await loadAdm();await loadOffers();back();toast('Konto usunięte')});
  if(a==='pushon')return run(pushOn);
  if(a==='pushoff')return run(pushOff);
  if(a==='toreset')return go('reset');
@@ -343,7 +369,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
   if(role()==='stat'){u.age=parseInt($('#pa').value)||null;u.height=parseInt($('#ph').value)||null}
   const r=await sb.from('profiles').update(u).eq('id',S.user.id);if(r.error)throw r.error;Object.assign(S.me,u);toast('Profil zapisany')});
  if(a==='sendmsg')return run(sendMsg)});
-document.addEventListener('input',e=>{if(e.target.id==='sq'||e.target.id==='sd'){S[e.target.id==='sq'?'q':'d']=e.target.value;const l=$('#olist');if(l)l.innerHTML=homeList()}});
+document.addEventListener('input',e=>{if(e.target.id==='aq'){S.aq=e.target.value;const l=$('#alist');if(l)l.innerHTML=admList();return}
+ if(e.target.id==='sq'||e.target.id==='sd'){S[e.target.id==='sq'?'q':'d']=e.target.value;const l=$('#olist');if(l)l.innerHTML=homeList()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mi')run(sendMsg)});
 document.addEventListener('change',e=>{const f=e.target;if(!f.dataset.ph||!f.files[0])return;run(()=>upPhoto(+f.dataset.ph,f.files[0]))});
 
