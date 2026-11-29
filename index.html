@@ -47,6 +47,7 @@ label{display:block;margin:12px 4px 6px;font-size:13px;color:var(--mut);font-wei
 input,textarea{width:100%;border:0;border-radius:16px;background:var(--bg);padding:13px 15px;box-shadow:inset 4px 4px 9px var(--sh1),inset -4px -4px 9px var(--sh2);outline:none}
 input:focus,textarea:focus{box-shadow:inset 4px 4px 9px var(--sh1),inset -4px -4px 9px var(--sh2),0 0 0 2px var(--acc)}
 textarea{min-height:150px;resize:vertical}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rg .role{margin:0;min-width:0;padding:22px 8px;font-size:16px;font-weight:700}
 .role{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 14px;text-align:center;font-size:17px;border:2px solid transparent;cursor:pointer;width:100%}
 .role svg{width:46px;height:46px}
 .role.on{border-color:var(--acc)}
@@ -198,8 +199,8 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  else if(sc==='newpw'){hdr('Ustaw nowe hasło');h=`<div class="card"><label>Nowe hasło</label><input id="np" type="password" autocomplete="new-password" placeholder="min. 6 znaków"><button class="btn" data-act="savepw" style="margin-top:16px">Zapisz hasło</button></div>`}
  else if(sc==='nocfg'){hdr('Casting Blisko');h='<div class="card"><b>Jeszcze jedno połączenie</b><p>Aplikacja nie ma jeszcze adresu bazy danych. Wklej SUPABASE_URL i SUPABASE_ANON_KEY do pliku <b>config.js</b>.</p></div>'}
  else if(sc==='role'){hdr('Casting Blisko',S.guest);h=`<img class="owl-hero" src="owl.webp" alt="Sowa z klapsem"><div class="owl-say">Cześć! Kim jesteś?</div><p class="hint" style="text-align:center">Raz wybrany profil zostaje przy koncie.</p>
- <button class="card role ${S.pick==='stat'?'on':''}" data-pick="stat">${ic('user')}Jestem Statystą / Epizodystą</button>
- <button class="card role ${S.pick==='ag'?'on':''}" data-pick="ag">${ic('cam')}Jestem Agencją / Produkcją</button>
+ <div class="rg"><button class="card role ${S.pick==='stat'?'on':''}" data-pick="stat">${ic('user')}Statysta / Epizodysta</button>
+ <button class="card role ${S.pick==='ag'?'on':''}" data-pick="ag">${ic('cam')}Agencja / Produkcja</button></div>
  <button class="btn" data-act="toauth" style="margin-top:8px">Kontynuuj</button>
  <div style="text-align:center"><button class="link" data-act="tologin">Mam już konto – zaloguj się</button></div>
  <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>`}
