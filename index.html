@@ -65,6 +65,7 @@ textarea{min-height:150px;resize:vertical}
 .toast{position:absolute;left:18px;right:18px;bottom:84px;background:var(--ink);color:#fff;border-radius:16px;padding:13px 16px;text-align:center;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:5}
 .toast.on{opacity:1}
 .hint{color:var(--mut);font-size:13px;margin:6px 4px}
+.lnks{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.lnk{display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:14px;background:var(--bg);box-shadow:3px 3px 7px var(--sh1),-3px -3px 7px var(--sh2);color:var(--acc2);font-weight:800;font-size:13px;text-decoration:none}
 .featl{margin:-4px 6px 16px}.featl a{color:var(--acc2);font-weight:800}
 .photos{display:flex;gap:12px}
 .photo{flex:1;aspect-ratio:3/4;border-radius:18px;background:var(--bg);box-shadow:inset 4px 4px 9px var(--sh1),inset -4px -4px 9px var(--sh2);display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;cursor:pointer;overflow:hidden;position:relative}
@@ -161,7 +162,7 @@ async function loadMe(){const{data:{session}}=await sb.auth.getSession();S.user=
  try{const b=await sb.rpc('am_blocked');S.blocked=b.data===true}catch(e){S.blocked=false}}
 async function loadOffers(){if(S.guest){const g=await sb.from('offers_public').select('id,title,type,city,date,pay,description,is_featured').order('is_featured',{ascending:false}).order('date',{ascending:true});if(g.error)throw g.error;S.offers=(g.data||[]).map(o=>({...o,agency:'',phone:null,email:null}));return}
  const{data,error}=await sb.from('offers').select('*').order('is_featured',{ascending:false}).order('date',{ascending:true});if(error)throw error;S.offers=data||[]}
-const APPSEL='id,offer_id,user_id,created_at,offers(id,title,agency,owner),profiles(id,name,age,height,city,photo1,photo2)';
+const APPSEL='id,offer_id,user_id,created_at,offers(id,title,agency,owner),profiles(*)';
 async function loadApps(){let q=sb.from('applications').select(APPSEL).order('created_at',{ascending:false});
  if(role()==='stat')q=q.eq('user_id',S.user.id);
  const{data,error}=await q;if(error)throw error;
@@ -192,6 +193,8 @@ function nav(){if(S.guest){$('#bot').innerHTML='<div class="gbar"><button class=
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
 function homeList(){const q=norm(S.q).trim(),fl=sorted(S.offers).filter(o=>(S.f==='all'||o.type===S.f)&&(!q||norm(o.city).includes(q))&&(!S.d||o.date>=S.d));
  return fl.map(offerCard).join('')||`<div class="empty">${S.q||S.d?'Nic nie pasuje do wyszukiwania':'Brak ofert w tej kategorii'}</div>`}
+const fixUrl=v=>{v=(v||'').trim();if(!v)return'';if(!/^https?:\/\//i.test(v))v='https://'+v;try{const u=new URL(v);if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.'))return null;return u.href.slice(0,300)}catch(e){return null}};
+const linkTiles=p=>{const l=[[p.link_video,'🎬','Wizytówka'],[p.link_gallery,'🖼️','Galeria']].filter(x=>x[0]&&fixUrl(x[0]));return l.length?`<div class="lnks">${l.map(x=>`<a class="lnk" href="${esc(fixUrl(x[0]))}" target="_blank" rel="noopener noreferrer"><span>${x[1]}</span>${x[2]}</a>`).join('')}</div>`:''};
 const FEM='zarabianie@lapasa.fun';
 const featLink=o=>`<div class="hint featl">${o.is_featured?'⭐ Wyróżnione. Chcesz przedłużyć?':'⭐ Chcesz wyróżnić to ogłoszenie na 7 dni?'} <a href="mailto:${FEM}?subject=${encodeURIComponent('Wyróżnienie ogłoszenia: '+o.title)}">Napisz</a> (${FEM})</div>`;
 const sorted=l=>[...l].sort((a,b)=>(b.is_featured-a.is_featured)||(a.date>b.date?1:-1));
@@ -229,7 +232,8 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
   else if(S.tab==='chats'){hdr('Czaty');h=S.apps.map(a=>{const nm=role()==='ag'?a.profiles&&a.profiles.name:a.offers&&a.offers.agency;return`<div class="card row" data-chat="${a.id}" style="cursor:pointer">${role()==='ag'?avaHTML(a.profiles):`<div class="ava">${esc((nm||'?')[0])}</div>`}<div style="min-width:0"><b>${esc(nm)}</b><div class="hint" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.last&&S.last[a.id]||'Napisz pierwszą wiadomość')}</div></div></div>`}).join('')||'<div class="empty">Tu pojawią się Twoje rozmowy.<br>Zgłoś się do oferty, aby zacząć.</div>'}
   else if(S.tab==='profile'){hdr('Mój profil');const m=S.me,st=role()==='stat';
    h=`<div class="card"><label>${st?'Imię i nazwisko':'Nazwa agencji / produkcji'}</label><input id="pn" value="${esc(m.name)}">${st?`<div class="row"><div style="flex:1"><label>Wiek</label><input id="pa" inputmode="numeric" value="${esc(m.age)}"></div><div style="flex:1"><label>Wzrost (cm)</label><input id="ph" inputmode="numeric" value="${esc(m.height)}"></div></div>`:''}<label>Miasto</label><input id="pc" value="${esc(m.city)}"></div>
-   ${st?`<div class="card"><b>Zdjęcia (1–2)</b><p class="hint">Zmniejszę je same (ok. 80 KB każde).</p><div class="photos">${[1,2].map(i=>`<label class="photo" style="margin:0">${m['photo'+i]?`<img src="${esc(m['photo'+i])}" alt="">`:'+ dodaj'}<input type="file" accept="image/*" data-ph="${i}" hidden></label>`).join('')}</div></div>`:''}
+   ${st?`<div class="card"><b>Zdjęcia (1–2)</b><p class="hint">Zmniejszę je same (ok. 80 KB każde).</p><div class="photos">${[1,2].map(i=>`<label class="photo" style="margin:0">${m['photo'+i]?`<img src="${esc(m['photo'+i])}" alt="">`:'+ dodaj'}<input type="file" accept="image/*" data-ph="${i}" hidden></label>`).join('')}</div></div>
+   <div class="card"><b>Linki (opcjonalnie)</b><p class="hint">Agencje często proszą o wizytówkę wideo. Wklej link, a agencja zobaczy go jako mały przycisk.</p><label>Wizytówka wideo</label><input id="plv" inputmode="url" placeholder="np. youtube.com/..." value="${esc(m.link_video)}"><label>Galeria zdjęć</label><input id="plg" inputmode="url" placeholder="np. link do Dysku, Instagrama..." value="${esc(m.link_gallery)}"></div>`:''}
    ${S.push==='off'?`<div class="card"><b>Powiadomienia</b><p class="hint">Telefon da znać, gdy ktoś się zgłosi albo napisze.</p><button class="btn" data-act="pushon">Włącz powiadomienia</button></div>`:S.push==='on'?`<div class="card row" style="justify-content:space-between"><span><b>Powiadomienia włączone</b></span><button class="btn sm ghost" data-act="pushoff" style="padding:10px 14px">Wyłącz</button></div>`:S.push==='denied'?`<p class="hint">Powiadomienia są zablokowane w ustawieniach przeglądarki. Odblokuj je w ustawieniach strony (ikona kłódki przy adresie).</p>`:''}
    <button class="btn" data-act="saveprof">Zapisz profil</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button><p class="hint" style="text-align:center">${esc(S.user.email)}</p>
    <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>
@@ -259,7 +263,7 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
   <label>Telefon (opcjonalnie)</label><input id="aph" inputmode="tel"><label>E-mail (opcjonalnie)</label><input id="ae" type="email"><label>Opis i wytyczne produkcji</label><textarea id="ax" placeholder="Kogo szukacie, stylizacja, czas zdjęć, wymagania…"></textarea>
   <button class="btn" data-act="saveoffer" style="margin-top:18px">Opublikuj</button><div class="card" style="margin-top:16px"><b>⭐ Chcesz być na samej górze listy?</b><p class="hint" style="margin:6px 0 0">Wyróżnienie na 7 dni z możliwością przedłużenia. Napisz na <b>${FEM}</b>, a ustalimy szczegóły.</p></div></div>`}
  else if(sc==='cand'){const a=S.apps.find(x=>x.id===S.p),p=a.profiles||{};hdr('Kandydat',true);
-  h=`<div class="card"><div class="row"><div class="ava" style="width:64px;height:64px;font-size:24px">${p.photo1?`<img src="${esc(p.photo1)}" alt="">`:esc((p.name||'?')[0])}</div><div><b style="font-size:19px">${esc(p.name)}</b><div class="hint" style="margin:0">${esc(candLine(p))}</div></div></div><p class="hint">Zgłoszenie do: ${esc(a.offers&&a.offers.title)}</p></div>
+  h=`<div class="card"><div class="row"><div class="ava" style="width:64px;height:64px;font-size:24px">${p.photo1?`<img src="${esc(p.photo1)}" alt="">`:esc((p.name||'?')[0])}</div><div><b style="font-size:19px">${esc(p.name)}</b><div class="hint" style="margin:0">${esc(candLine(p))}</div></div></div><p class="hint">Zgłoszenie do: ${esc(a.offers&&a.offers.title)}</p>${linkTiles(p)}</div>
   ${p.photo1||p.photo2?`<div class="photos" style="margin-bottom:16px">${[p.photo1,p.photo2].filter(Boolean).map(u=>`<div class="photo"><img src="${esc(u)}" alt=""></div>`).join('')}</div>`:''}<button class="btn" data-chat="${a.id}">Napisz wiadomość</button>`}
  else if(sc==='chat'){const a=S.apps.find(x=>x.id===S.p);if(!a){back();return}const nm=role()==='ag'?a.profiles&&a.profiles.name:a.offers&&a.offers.agency;hdr('Czat: '+esc(nm),true);
   h=`<div class="card row" style="padding:12px">${avaHTML(a.profiles)}<div style="min-width:0"><b>${esc(a.profiles&&a.profiles.name)}</b><div class="hint" style="margin:0">${esc(a.profiles?candLine(a.profiles):'')}</div></div></div><div id="ms"></div>`}
@@ -370,8 +374,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
  if(a==='saveoffer')return run(async()=>{const v=id=>$(id).value.trim();if(!v('#at')||!v('#ac')||!v('#ax'))return toast('Uzupełnij tytuł, miasto i opis');if(!v('#ad'))return toast('Wybierz datę');
   const r=await sb.from('offers').insert({owner:S.user.id,agency:S.me.name,title:v('#at'),type:S.ty||'st',city:v('#ac'),date:v('#ad'),pay:parseInt(v('#ap'))||0,phone:v('#aph')||null,email:v('#ae')||null,description:v('#ax')});
   if(r.error)throw r.error;toast('Ogłoszenie opublikowane');S.stack=[];S.tab='mine';S.screen='home';await loadOffers();draw()});
- if(a==='saveprof')return run(async()=>{const u={name:$('#pn').value.trim(),city:$('#pc').value.trim()};if(!u.name)return toast('Wpisz nazwę');
-  if(role()==='stat'){u.age=parseInt($('#pa').value)||null;u.height=parseInt($('#ph').value)||null}
+ if(a==='saveprof')return run(async()=>{const m0=S.me||{};const u={name:$('#pn').value.trim(),city:$('#pc').value.trim()};if(!u.name)return toast('Wpisz nazwę');
+  if(role()==='stat'){u.age=parseInt($('#pa').value)||null;u.height=parseInt($('#ph').value)||null;
+   const lv=fixUrl($('#plv').value),lg=fixUrl($('#plg').value);if(lv===null||lg===null)return toast('Link wygląda niepoprawnie. Skopiuj go w całości.');
+   if(lv||lg||m0.link_video||m0.link_gallery){u.link_video=lv;u.link_gallery=lg}}
   const r=await sb.from('profiles').update(u).eq('id',S.user.id);if(r.error)throw r.error;Object.assign(S.me,u);toast('Profil zapisany')});
  if(a==='sendmsg')return run(sendMsg)});
 document.addEventListener('input',e=>{if(e.target.id==='aq'){S.aq=e.target.value;const l=$('#alist');if(l)l.innerHTML=admList();return}
