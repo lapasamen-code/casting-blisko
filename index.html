@@ -303,7 +303,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
  if(a==='toauth'){if(!S.pick)return toast('Najpierw wybierz profil');S.mode='register';return go('auth')}
  if(a==='tologin'){S.mode='login';return go('auth')}
  if(a==='swmode'){S.mode=S.mode==='login'?'register':'login';return draw()}
- if(a==='doauth')return run(async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!em.includes('@'))return toast('Wpisz poprawny e-mail');if(window.TURNSTILE_SITEKEY&&!capTok())return toast('Poczekaj, aż znaczek weryfikacji się zaznaczy, i kliknij jeszcze raz');if(pw.length<6)return toast('Hasło: min. 6 znaków');
+ if(a==='doauth')return run(async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!em.includes('@'))return toast('Wpisz poprawny e-mail');if(pw.length<6)return toast('Hasło: min. 6 znaków');
   if(S.mode==='register'){const nm=$('#nm').value.trim();if(!$('#ok').checked)return toast('Zaznacz zgodę na regulamin i politykę prywatności');if(!nm)return toast('Wpisz '+(S.pick==='ag'?'nazwę agencji':'imię i nazwisko'));
    const r=await sb.auth.signUp({email:em,password:pw,options:{data:{role:S.pick,name:nm},captchaToken:capTok()||undefined}});capReset();if(r.error)throw r.error;
    if(!r.data.session){toast('Sprawdź e-mail i kliknij link, potem się zaloguj');S.mode='login';return draw()}}
@@ -315,7 +315,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pick],[dat
  if(a==='pushon')return run(pushOn);
  if(a==='pushoff')return run(pushOff);
  if(a==='toreset')return go('reset');
- if(a==='doreset')return run(async()=>{const em=$('#em').value.trim();if(!em.includes('@'))return toast('Wpisz poprawny e-mail');if(window.TURNSTILE_SITEKEY&&!capTok())return toast('Poczekaj, aż znaczek weryfikacji się zaznaczy, i kliknij jeszcze raz');
+ if(a==='doreset')return run(async()=>{const em=$('#em').value.trim();if(!em.includes('@'))return toast('Wpisz poprawny e-mail');
   const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname,captchaToken:capTok()||undefined});capReset();if(r.error)throw r.error;toast('Jeśli takie konto istnieje, wysłaliśmy link na ten e-mail')});
  if(a==='savepw')return run(async()=>{const p=$('#np').value;if(p.length<6)return toast('Hasło: min. 6 znaków');const r=await sb.auth.updateUser({password:p});if(r.error)throw r.error;S.recovery=false;history.replaceState(null,'',location.pathname);toast('Hasło zmienione');await enter()});
  if(a==='retry'){S.screen='boot';draw();return run(enter)}
