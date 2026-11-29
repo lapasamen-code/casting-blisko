@@ -86,7 +86,9 @@ a.sq{color:inherit;text-decoration:none}
 .owl-hero{display:block;margin:2px auto 0;width:min(210px,52vw);height:auto;pointer-events:none}
 .owl-say{text-align:center;font-size:19px;font-weight:800;margin:2px 0 14px}
 .owl-face{display:block;width:112px;height:auto;margin:0 auto -6px;position:relative;z-index:1;pointer-events:none}
+#splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s}#splash.off{opacity:0;pointer-events:none}#splash img{width:min(250px,62vw);height:auto}#splash b{font-size:26px;color:var(--ink);letter-spacing:.01em}#splash small{color:var(--mut);font-size:14px}
 </style></head><body>
+<div id="splash"><img src="owl.webp" alt=""><b>Casting Blisko</b><small>Castingi i statyści blisko Ciebie</small></div>
 <div class="phone"><div id="top"></div><div id="scr"></div><div id="bot"></div><div class="toast" id="toast"></div></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -340,4 +342,5 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 draw();
 if(!OK){S.screen='nocfg';draw()}else{sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){S.recovery=true;S.screen='newpw';draw();return}if(ev==='SIGNED_OUT'&&S.screen!=='role'&&S.screen!=='auth'){S.me=null;S.user=null;S.screen='role';draw()}});run(enter)}
 
-</script></body></html>
+</script>
+<script>(function(){var t=Date.now(),d=function(){var w=Math.max(0,1500-(Date.now()-t));setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},500)}},w)};if(document.readyState=='complete')d();else addEventListener('load',d);setTimeout(d,4000)})();</script></body></html>
