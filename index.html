@@ -4,7 +4,7 @@
 <title>Casting Blisko</title>
 <meta name="theme-color" content="#EEF2F9">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
 <style>
@@ -83,6 +83,9 @@ a.sq{color:inherit;text-decoration:none}
 .legal h3{margin:20px 0 6px;font-size:16px;font-weight:800}.legal h3:first-child{margin-top:0}.legal p,.legal li{font-size:14px;color:#3D4463;margin:6px 0;font-weight:600}.legal ul{padding-left:20px;margin:6px 0}
 .chk{display:flex;gap:10px;align-items:flex-start;margin:16px 4px 0;font-size:13px;color:#3D4463;font-weight:600}.chk input{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:#8B78F6}
 .chk .link{padding:0;font-size:13px}
+.owl-hero{display:block;margin:2px auto 0;width:min(210px,52vw);height:auto;pointer-events:none}
+.owl-say{text-align:center;font-size:19px;font-weight:800;margin:2px 0 14px}
+.owl-face{display:block;width:112px;height:auto;margin:0 auto -6px;position:relative;z-index:1;pointer-events:none}
 </style></head><body>
 <div class="phone"><div id="top"></div><div id="scr"></div><div id="bot"></div><div class="toast" id="toast"></div></div>
 <script src="config.js"></script>
@@ -183,17 +186,17 @@ function draw(){const s=$('#scr'),sc=S.screen;let h='',bar=false;
  if(sc==='boot'){hdr('Casting Blisko');h='<div class="empty">Ładuję…</div>'}
  else if(sc==='legal'){hdr(S.p==='reg'?'Regulamin':'Polityka prywatności',true);h=`<div class="card legal">${LEGAL[S.p]}</div>`}
  else if(sc==='err'){hdr('Casting Blisko');h=`<div class="card"><b>Coś poszło nie tak</b><p style="word-break:break-word">${esc(S.err)}</p><button class="btn" data-act="retry">Spróbuj ponownie</button><button class="btn ghost" data-act="logout" style="margin-top:12px">Wyloguj się</button></div>`}
- else if(sc==='reset'){hdr('Nowe hasło',true);h=`<div class="card"><p class="hint" style="margin:0 0 6px">Wpisz e-mail konta. Wyślemy link do ustawienia nowego hasła.</p><label>E-mail</label><input id="em" type="email" autocomplete="email">${window.TURNSTILE_SITEKEY?'<div id="cf" style="margin:14px 0"></div>':''}<button class="btn" data-act="doreset" style="margin-top:16px">Wyślij link</button></div>`}
+ else if(sc==='reset'){hdr('Nowe hasło',true);h=`<img class="owl-face" src="owl-face.webp" alt=""><div class="card"><p class="hint" style="margin:0 0 6px">Wpisz e-mail konta. Wyślemy link do ustawienia nowego hasła.</p><label>E-mail</label><input id="em" type="email" autocomplete="email">${window.TURNSTILE_SITEKEY?'<div id="cf" style="margin:14px 0"></div>':''}<button class="btn" data-act="doreset" style="margin-top:16px">Wyślij link</button></div>`}
  else if(sc==='newpw'){hdr('Ustaw nowe hasło');h=`<div class="card"><label>Nowe hasło</label><input id="np" type="password" autocomplete="new-password" placeholder="min. 6 znaków"><button class="btn" data-act="savepw" style="margin-top:16px">Zapisz hasło</button></div>`}
  else if(sc==='nocfg'){hdr('Casting Blisko');h='<div class="card"><b>Jeszcze jedno połączenie</b><p>Aplikacja nie ma jeszcze adresu bazy danych. Wklej SUPABASE_URL i SUPABASE_ANON_KEY do pliku <b>config.js</b>.</p></div>'}
- else if(sc==='role'){hdr('Wybierz profil');h=`<p class="hint">Kim jesteś? Raz wybrany profil zostaje przy koncie.</p>
+ else if(sc==='role'){hdr('Casting Blisko');h=`<img class="owl-hero" src="owl.webp" alt="Sowa z klapsem"><div class="owl-say">Cześć! Kim jesteś?</div><p class="hint" style="text-align:center">Raz wybrany profil zostaje przy koncie.</p>
  <button class="card role ${S.pick==='stat'?'on':''}" data-pick="stat">${ic('user')}Jestem Statystą / Epizodystą</button>
  <button class="card role ${S.pick==='ag'?'on':''}" data-pick="ag">${ic('cam')}Jestem Agencją / Produkcją</button>
  <button class="btn" data-act="toauth" style="margin-top:8px">Kontynuuj</button>
  <div style="text-align:center"><button class="link" data-act="tologin">Mam już konto – zaloguj się</button></div>
  <div style="text-align:center;font-size:13px"><button class="link" data-legal="reg" style="color:#8A93AD">Regulamin</button> · <button class="link" data-legal="priv" style="color:#8A93AD">Polityka prywatności</button></div>`}
  else if(sc==='auth'){const reg=S.mode==='register';hdr(reg?'Rejestracja':'Logowanie',true);
- h=`<div class="card">${reg?`<label>${S.pick==='ag'?'Nazwa agencji / produkcji':'Imię i nazwisko'}</label><input id="nm" autocomplete="name">`:''}<label>E-mail</label><input id="em" type="email" autocomplete="email" placeholder="ty@poczta.pl"><label>Hasło</label><input id="pw" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="min. 6 znaków">
+ h=`<img class="owl-face" src="owl-face.webp" alt=""><div class="card">${reg?`<label>${S.pick==='ag'?'Nazwa agencji / produkcji':'Imię i nazwisko'}</label><input id="nm" autocomplete="name">`:''}<label>E-mail</label><input id="em" type="email" autocomplete="email" placeholder="ty@poczta.pl"><label>Hasło</label><input id="pw" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="min. 6 znaków">
  ${reg?`<label class="chk"><input type="checkbox" id="ok"><span>Mam ukończone 18 lat i akceptuję <button class="link" data-legal="reg" type="button">Regulamin</button> oraz <button class="link" data-legal="priv" type="button">Politykę prywatności</button>.</span></label>`:''}${window.TURNSTILE_SITEKEY?'<div id="cf" style="margin:14px 0"></div>':''}<button class="btn" data-act="doauth" style="margin-top:18px">${reg?'Załóż konto':'Zaloguj się'}</button></div>
  <div style="text-align:center"><button class="link" data-act="swmode">${reg?'Masz już konto? Zaloguj się':'Nie masz konta? Zarejestruj się'}</button>${!reg&&window.RESET_ENABLED?'<br><button class="link" data-act="toreset" style="color:#8A93AD">Zapomniałem hasła</button>':''}</div>`}
  else if(sc==='home'){bar=true;
